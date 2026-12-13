@@ -1,0 +1,7 @@
+{
+  "operation": "fit",
+  "source_run": "REPLACE_WITH_SOLVE_RUN_ID",
+  "model_type": "inductor",
+  "model_name": "extracted_inductor",
+  "band": {"start_hz": 0.0, "stop_hz": 20000000000.0}
+}

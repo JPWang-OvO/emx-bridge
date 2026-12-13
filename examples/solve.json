@@ -1,0 +1,15 @@
+{
+  "operation": "solve",
+  "gds_file": "/opt/emx/examples/exind.gds",
+  "top_cell": "ind",
+  "process": "/opt/emx/examples/exproc.proc",
+  "ports": [
+    {"name": "p1", "signals": ["p1"], "grounds": []},
+    {"name": "p2", "signals": ["p2"], "grounds": []}
+  ],
+  "reference_terminal": "SUB",
+  "frequency": {"kind": "sweep", "start_hz": 0.0, "stop_hz": 20000000000.0, "step_hz": 100000000.0},
+  "mesh": {"edge_um": 1.0, "thickness_um": 1.0, "via_um": 1.0, "three_d": ["*"]},
+  "reference_ohm": 50.0,
+  "cores": 1
+}

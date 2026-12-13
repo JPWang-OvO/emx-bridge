@@ -1,0 +1,6 @@
+{
+  "kind": "inductor",
+  "windings": [{"name": "coil", "positive": "p1", "negative": "p2"}],
+  "grounded_ports": [],
+  "shunt_ohm": {}
+}

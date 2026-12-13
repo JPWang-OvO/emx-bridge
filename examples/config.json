@@ -1,0 +1,19 @@
+{
+  "default_profile": "emx-server",
+  "profiles": {
+    "emx-server": {
+      "ssh": {"host": "compute.example.com", "user": "designer"},
+      "emx": "/opt/emx/bin/emx",
+      "modelgen": "/opt/emx/bin/modelgen",
+      "python": "python3",
+      "runs_root": "/shared/project/emx/jobs",
+      "processes": {"nominal": "/pdk/emx/nominal.proc"},
+      "assessments": {
+        "example-band": {
+          "band": {"start_hz": 100000000.0, "stop_hz": 10000000000.0},
+          "tolerances": {}
+        }
+      }
+    }
+  }
+}
