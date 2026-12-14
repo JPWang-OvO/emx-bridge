@@ -2,17 +2,17 @@
 
 ## 离线验证
 
-在安装 `.[test]` 后运行 `python -m pytest -q`。测试覆盖请求约束、原生命令构造、模型名解析、网络计算、精度判定、回放报告和 OA 前置条件。测试通过合成网络和仿真器替身检查结果判读，无需商业工具。
+安装 `.[test]` 后，运行 `python -m pytest -q`。测试使用合成网络和模拟的仿真器，检查请求约束、原生命令、模型名解析、网络计算、精度判定、回放报告和 OA 视图的创建条件。
 
 ## 主线 VB 实机验证
 
-2026 年 12 月 14 日，使用未经修改的 [virtuoso-bridge-lite 主线](https://github.com/Arcadia-1/virtuoso-bridge-lite)客户端和守护进程（1.0.0，合入 #361 后），验证了一个四端口变压器。环境为 Virtuoso IC23.1、EMX 5.7、ModelGen 2.22 和 Spectre 24.1。工艺文件和原生 OA 模板由测试环境提供。
+2026 年 12 月 14 日，EB 用四端口变压器检查了模型写入 OA 并重新导出网表后的电路响应。测试使用 Virtuoso IC23.1、EMX 5.7、ModelGen 2.22 和 Spectre 24.1。工艺文件和原生 OA 模板由测试环境提供。VB 客户端和守护进程均来自 [virtuoso-bridge-lite 主线](https://github.com/Arcadia-1/virtuoso-bridge-lite)（1.0.0，合入 #361 后）。
 
-1. `export_layout` 通过主线 XStream 导出 GDS。EMX 从共享目录读取文件，求解 0 至 20 GHz 共 201 点，步长 100 MHz。ModelGen 以 `complex_transformer` 拟合。两次作业均完成，数据有效。
-2. [OA 示例](../examples/oa_workflow.py) 回放原始模型，创建并回读 `EMX_spar`、`EMX_model` 和共用 symbol。检查了四个信号端和公共参考端，确认 nport 负端共接参考端，回放时参考端接地。
-3. 使用 `schematic.export_netlist(..., view=...)` 从两个完整目录读取真实网表并回放。三份 Spectre 日志均为 0 个错误、0 条警告。
+1. `export_layout` 通过 VB 调用 XStream 导出 GDS。EMX 从共享目录读取 GDS，以 100 MHz 为步长求解 0 至 20 GHz 的 201 个频点。ModelGen 使用 `complex_transformer` 拟合。两次作业均完成，数据有效。
+2. [OA 示例](../examples/oa_workflow.py) 先回放原始模型，再创建并回读 `EMX_spar`、`EMX_model` 和共用 symbol。四个信号端和公共参考端均与模型接口一致。nport 的负端共接参考端，回放时参考端接地。
+3. `schematic.export_netlist(..., view=...)` 为两个视图分别导出完整的网表目录。示例读取各自的 `netlist` 文件并在 Spectre 中回放。包括原始模型在内，三份仿真日志均记录了 0 个错误、0 条警告。
 
-各频点和矩阵元素上取复数 S 参数之差的最大绝对值。
+对每个频点的每个矩阵元素，先求两个复数 S 参数之差的绝对值，再取整个频段的最大值。
 
 | 比较对象 | 0.1 至 10 GHz（100 点） | 0 至 20 GHz（201 点） |
 | --- | --- | --- |
@@ -20,11 +20,13 @@
 | `EMX_spar` 与 EMX 数据 | 4.43 × 10⁻⁵ | 4.43 × 10⁻⁵ |
 | `EMX_model` 与 EMX 数据 | 8.57 × 10⁻³ | 1.63 × 10⁻² |
 
-原始模型与回写模型在 0.1 至 10 GHz 内的差异低于沿用的 10⁻⁶ 交接阈值。拟合精度使用[示例配置](../examples/assessment.json)，未指定设计容差，`accuracy.status` 为 `not_assessed`。
+在 0.1 至 10 GHz 内，`EMX_model` 与原始 ModelGen 模型的最大误差低于本次采用的 10⁻⁶ 阈值，说明 OA 导出的网表能复现原始模型的响应。对照 EMX 数据评估拟合精度时，[示例配置](../examples/assessment.json) 没有指定设计容差，因此 `accuracy.status` 为 `not_assessed`。
 
 ## 早期实机验证
 
-2026 年 10 月，使用带扩展的 VB，EMX 5.7、ModelGen 2.22、Virtuoso IC23.1 和 Spectre 24.1 在同一组共享路径上完成了五类样例的求解、拟合、OA 写入和两种视图的回放。输入来自私有工艺环境。另行检查了原生模型目录、自定义拓扑、断开连接后继续执行、等待超时及取消任务。
+2026 年 10 月的测试使用 EMX 5.7、ModelGen 2.22、Virtuoso IC23.1、Spectre 24.1 和带扩展的 VB。五类器件在同一套私有工艺环境中完成了求解、拟合、OA 写入和两种视图的回放。
+
+测试也覆盖了原生模型目录查询、自定义拓扑、断开连接后继续运行、等待超时和任务取消。
 
 求解范围为 0 至 20 GHz，步长 100 MHz。比较频段为 0.1 至 10 GHz，公共参考端接地。普通电感的另一端接地，差分电感和 MOM 使用差分激励，中心抽头电感的抽头接地，变压器两个绕组各用一组差分端口。
 
@@ -34,4 +36,4 @@
 | `EMX_model` 与原始 ModelGen 模型 | 1.79 × 10⁻⁹ 至 3.59 × 10⁻⁷ | 检查模板回填及重新网表化，均低于当次采用的 10⁻⁶ 等价性阈值 |
 | `EMX_model` 与 EMX 数据 | 2.162 × 10⁻⁵ 至 6.5468 × 10⁻³ | 检查拟合后模型相对原始电磁数据的误差 |
 
-模型与 EMX 数据的比较没有设置器件验收阈值，精度状态为 `not_assessed`。交接等价性只说明在这些样例和频点上，OA 导出网表复现了原始模型的结果。设计验收还需按实际频带、端接、指标和容差评估。
+五个样例的 OA 导出网表均通过了与原始模型的等价性检查。与 EMX 数据比较时没有设置器件验收容差，因此拟合精度记录为 `not_assessed`。

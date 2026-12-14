@@ -2,7 +2,7 @@
 
 Run Cadence EMX and ModelGen on a remote Linux host from Python or a JSON CLI. Compare fitted models against the original electromagnetic data.
 
-EMX Bridge（EB）从服务器上的 GDS 和工艺文件生成 S/Y 参数，调用 ModelGen 拟合等效电路，并计算电感、电容和变压器指标。求解与拟合可分开运行。对同一组数据尝试不同模型或频段时，可以复用求解结果。
+EMX Bridge（EB）用服务器上的 GDS 和工艺文件求解 S 参数和 Y 参数，并计算电感、电容和变压器的指标。ModelGen 可以用同一组 Y 参数拟合不同的等效电路，也可以只拟合指定频段。
 
 ## 安装与离线检查
 
@@ -17,7 +17,7 @@ eb schema --config-schema
 python -m pytest -q
 ```
 
-`eb` 和 `emx-bridge` 是同一入口。以上检查可以离线完成。求解、拟合、作业管理和指标计算都能独立于 Virtuoso Bridge（VB）使用。
+`eb` 和 `emx-bridge` 调用同一套命令。安装后可以在本机检查请求和配置格式，运行离线测试。
 
 ## 从安装自带的电感示例开始
 
@@ -25,7 +25,7 @@ python -m pytest -q
 
 1. 将 [examples/config.json](examples/config.json) 复制为根目录的 `.emx-bridge.local.json`，填写 SSH 主机、可执行文件路径和可写的 `runs_root`。需要加载环境时配置 `setup_script`。
 2. 将 [examples/solve.json](examples/solve.json) 复制为 `solve.local.json`。把 `gds_file` 和 `process` 改为服务器上 EMX 示例 `exind.gds`、`exproc.proc` 的实际路径。核对顶层、端口标签和扫频范围。
-3. 提交求解，用返回的 `run_id` 替换下面的 `SOLVE_ID`。
+3. 先运行 `run` 命令提交求解。用返回的 `run_id` 替换后两条命令中的 `SOLVE_ID`。
 
 ```sh
 eb --config .emx-bridge.local.json run solve.local.json
@@ -33,7 +33,7 @@ eb --config .emx-bridge.local.json wait SOLVE_ID --timeout 600
 eb --config .emx-bridge.local.json report SOLVE_ID
 ```
 
-确认 `run.status` 为 `completed`，且 `data_validity` 为 `valid`。报告包含服务器上的 Touchstone S、EMX MATLAB Y 和实际频率网格。用 [characterization.json](examples/characterization.json) 计算差分电感指标。
+当 `run.status` 为 `completed` 且 `data_validity` 为 `valid` 时，就可以用 [characterization.json](examples/characterization.json) 计算差分电感指标。报告的 `artifacts` 列出了 Touchstone S 文件、EMX MATLAB Y 文件和实际频率网格在服务器上的路径。
 
 ```sh
 eb --config .emx-bridge.local.json characterize SOLVE_ID examples/characterization.json --output output/metrics
@@ -52,7 +52,9 @@ eb --config .emx-bridge.local.json report FIT_ID
 
 ## 作业和配置
 
-每个任务在独立目录后台运行。关闭客户端或断开 SSH 后，可用 `eb --config .emx-bridge.local.json status RUN_ID` 查询。`wait` 超时返回退出码 2，远程任务继续运行。若提交确认丢失，退出码 3 的响应中包含 `run_id`，先查询该 ID。`cancel RUN_ID` 会终止指定任务的进程组并保留日志。
+每个任务都在独立的服务器目录中运行。断开 SSH 后，可用 `eb --config .emx-bridge.local.json status RUN_ID` 查询进度。若提交确认丢失，命令会以退出码 3 结束。先查询响应中的 `run_id`，避免重复提交。
+
+`wait` 超时会返回退出码 2，服务器会继续执行任务。要终止任务，可用 `cancel RUN_ID` 停止该任务的进程组。日志会保留在任务目录中。
 
 配置文件按 `--config`、`EB_CONFIG`、`~/.emx-bridge/config.json` 的顺序选择。profile 按 `--profile`、`EB_PROFILE`、`default_profile` 的顺序选择。将全局参数放在子命令之前。
 
@@ -76,11 +78,15 @@ with EmxClient.from_config(".emx-bridge.local.json") as eb:
 
 ## Virtuoso 和 Spectre
 
-从 OA 版图开始时，[`export_layout`](docs/virtuoso.md#从-oa-版图开始) 通过主线 VB 导出 GDS，返回求解所需的版图字段。需要验证拟合模型时，`replay` 通过调用者提供的仿真器运行 Spectre。需要写入 Virtuoso 时，`create_views` 借助 VB 创建 `EMX_spar`、展开的 `EMX_model` 和共用的 symbol。[OA 示例](examples/oa_workflow.py) 从已完成的求解和拟合开始，分别导出两种视图的实际网表并回放。
+EMX 求解、ModelGen 拟合和指标计算都能独立于 Virtuoso Bridge（VB）运行。设计保存在 Virtuoso 的 OpenAccess（OA）库中时，可以用 [`export_layout`](docs/virtuoso.md#从-oa-版图开始) 调用 VB 导出 GDS，并把返回的字段填入求解请求。
+
+[OA 示例](examples/oa_workflow.py) 用 `replay` 在 Spectre 中仿真拟合模型，再用 `create_views` 创建 S 参数视图 `EMX_spar`、等效电路视图 `EMX_model` 和共用的 symbol。示例会导出两个视图的网表并分别回放，便于核对写入 OA 后的电路响应。
 
 - [VB 接口、共享路径与示例命令](docs/virtuoso.md)
 - [实机验证的条件与覆盖范围](docs/validation.md)
 
 ## 许可
 
-项目代码采用 [MIT License](LICENSE)。EMX、ModelGen、Spectre、Virtuoso、工艺文件、示例 GDS 和原生 OA 模板由使用者在获许可的环境中提供。将私有输入放在仓库外或 `private/` 中，连接配置和本地请求使用 `*.local.json`。分享报告前请移除账号、主机、路径和设计数据。
+项目代码采用 [MIT License](LICENSE)。运行示例时，请使用已获授权的 EMX、ModelGen、示例 GDS 和工艺文件。OA 示例会用到 Virtuoso、Spectre 和原生 OA 模板。
+
+将私有输入放在仓库外或 `private/` 中，用 `*.local.json` 保存连接配置和本地请求。分享报告前请移除账号、主机、路径和设计数据。
