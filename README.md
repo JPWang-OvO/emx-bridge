@@ -76,7 +76,7 @@ with EmxClient.from_config(".emx-bridge.local.json") as eb:
 
 ## Virtuoso 和 Spectre
 
-需要验证拟合模型时，`replay` 通过调用者提供的仿真器运行 Spectre。需要写入 Virtuoso 时，`create_views` 借助 VB 创建 `EMX_spar`、展开的 `EMX_model` 和共用的 symbol。[OA 示例](examples/oa_workflow.py) 从已完成的求解和拟合开始，分别导出两种视图的实际网表并回放。
+从 OA 版图开始时，[`export_layout`](docs/virtuoso.md#从-oa-版图开始) 通过主线 VB 导出 GDS，返回求解所需的版图字段。需要验证拟合模型时，`replay` 通过调用者提供的仿真器运行 Spectre。需要写入 Virtuoso 时，`create_views` 借助 VB 创建 `EMX_spar`、展开的 `EMX_model` 和共用的 symbol。[OA 示例](examples/oa_workflow.py) 从已完成的求解和拟合开始，分别导出两种视图的实际网表并回放。
 
 - [VB 接口、共享路径与示例命令](docs/virtuoso.md)
 - [实机验证的条件与覆盖范围](docs/validation.md)

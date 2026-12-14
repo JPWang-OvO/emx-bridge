@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import time
+from pathlib import PurePosixPath
 
 from .models import remote_path
 
@@ -21,6 +22,24 @@ OA_TEMPLATES = {
     "complex_mom_capacitor": "mom_capacitor",
     "complex_asymmetric_mom_capacitor": "mom_capacitor",
 }
+
+
+def export_layout(bridge, library, cell, output_path, *, stream_map, view="layout"):
+    """Export via VB and return the three layout fields for an EMX solve request.
+
+    output_path and stream_map are local. Keep the remote XStream run on
+    shared storage until EMX has finished reading it.
+    """
+    result = bridge.layout.export_gds(library, cell, output_path, view=view,
+                                      stream_map=stream_map, cleanup_policy="never")
+    if not result.ok:
+        raise RuntimeError(f"XStream export failed: {result.reason} {result.errors}")
+    if not result.remote_run_dir or not result.remote_files_retained:
+        raise RuntimeError("EMX requires a retained remote XStream run on shared storage")
+    # VB exposes the directory. EmxClient.run checks this file on the EMX host.
+    gds = PurePosixPath(remote_path(result.remote_run_dir)) / "output.gds"
+    return {"gds_file": str(gds), "top_cell": cell,
+            "source_oa": {"library": library, "cell": cell, "view": view}}
 
 
 def q(value):
